@@ -1,0 +1,429 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101713">
+<title>TABLEX Smart Restaurant</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial}
+body{background:#101713;color:white}
+header{background:#1b2921;padding:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.logo{color:#55d99b;font-size:28px;font-weight:bold}
+nav a{color:white;text-decoration:none;margin:8px}
+section{padding:30px 7%}
+h2{color:#55d99b;margin-bottom:20px}
+button{background:#55d99b;color:#102017;border:0;padding:12px 18px;border-radius:7px;font-weight:bold;cursor:pointer;margin:5px}
+button:hover{background:#35bd7c}
+.danger{background:#e75b5b;color:white}
+.hero{text-align:center;padding:65px 15px}
+.hero h1{font-size:42px;margin-bottom:15px}
+.hero span{color:#55d99b}
+.hero p{color:#bdc8c0;margin:12px}
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px}
+.food,.panel,.qrbox,.success{background:#1b2921;padding:22px;border-radius:12px}
+.food{text-align:center}
+.food .emoji{font-size:45px}
+.food p{color:#bdc8c0;margin:12px}
+.price{color:#55d99b;margin:12px;font-weight:bold}
+.cartitem,.order{background:#293a30;padding:15px;margin:10px 0;border-radius:8px}
+.cartitem{display:flex;justify-content:space-between;align-items:center;gap:10px}
+input,select{padding:12px;border:0;border-radius:7px;margin:8px}
+.qrbox{text-align:center}
+.qrbox img{width:200px;height:200px;background:white;padding:8px;margin:15px}
+.hidden{display:none!important}
+.status{color:#55d99b;margin:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:20px 0}
+.stat{background:#293a30;padding:20px;border-radius:9px}
+.stat h3{color:#55d99b;margin-bottom:8px}
+.success{text-align:center;max-width:550px;margin:50px auto;padding:45px 20px}
+.success .check{font-size:70px}
+.success h1{color:#55d99b;margin:15px}
+footer{text-align:center;background:#1b2921;padding:25px;color:#aaa;margin-top:30px}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">TABLEX.</div>
+ <nav>
+  <a href="#menu">Menu</a>
+  <a href="#cart">Cart</a>
+  <a href="?admin=1">Staff</a>
+ </nav>
+</header>
+
+<main id="customer">
+
+<div class="hero">
+ <h1>Welcome to <span>TABLEX</span></h1>
+ <p>Smart Dining. Better Experience.</p>
+ <h3 id="tableLabel"></h3>
+ <button onclick="go('menu')">Explore Menu</button>
+</div>
+
+<section id="menu">
+ <h2>Our Menu</h2>
+ <div class="menu" id="foodMenu"></div>
+</section>
+
+<section id="cart">
+ <h2>Your Shopping Cart</h2>
+ <div class="panel">
+  <div id="cartItems">Your cart is empty.</div>
+  <br>
+  <h3 id="total">Total: EGP 0</h3>
+  <br>
+  <button onclick="placeOrder()">Place Order</button>
+  <p id="orderMessage" class="status"></p>
+ </div>
+</section>
+
+<section>
+ <h2>Customer Services</h2>
+ <div class="panel">
+  <p>How can we help you?</p>
+  <button onclick="requestService('Waiter requested')">Call Waiter</button>
+  <button onclick="requestService('Bill requested')">Request Bill</button>
+  <p id="serviceMessage" class="status"></p>
+ </div>
+</section>
+
+<section>
+ <h2>Your Table QR Code</h2>
+ <div class="qrbox">
+  <h3 id="qrTable"></h3>
+  <div id="customerQR"></div>
+  <p>Scan to access TABLEX.</p>
+ </div>
+</section>
+
+</main>
+
+<!-- PAYMENT RESULT -->
+
+<main id="paymentPage" class="hidden">
+ <section>
+  <div class="success">
+   <div class="check">✅</div>
+   <h1>PAYMENT SUCCESSFUL!</h1>
+   <p>Your bill has been successfully paid.</p>
+   <br>
+   <h2 id="paidAmount"></h2>
+   <p id="paidTable"></p>
+   <p class="status">DEMO PAYMENT CONFIRMATION</p>
+   <button onclick="location.href=location.pathname">Back to Home</button>
+  </div>
+ </section>
+</main>
+
+<!-- STAFF DASHBOARD -->
+
+<main id="admin" class="hidden">
+<section>
+ <h1>TABLEX Staff Dashboard</h1>
+ <p>Restaurant Management System</p>
+
+ <div class="stats">
+  <div class="stat"><h3 id="orderCount">0</h3>Orders</div>
+  <div class="stat"><h3 id="revenue">EGP 0</h3>Revenue</div>
+  <div class="stat"><h3 id="requestCount">0</h3>Requests</div>
+ </div>
+
+ <div class="panel">
+  <h2>Incoming Orders</h2>
+  <div id="orders"></div>
+ </div>
+
+ <br>
+
+ <div class="panel">
+  <h2>Customer Requests</h2>
+  <div id="requests"></div>
+ </div>
+
+ <br>
+
+ <div class="panel">
+  <h2>Generate Table QR</h2>
+  <select id="qrChoice">
+   <option value="1">Table 1</option>
+   <option value="2">Table 2</option>
+   <option value="3">Table 3</option>
+   <option value="4">Table 4</option>
+   <option value="5">Table 5</option>
+   <option value="6">Table 6</option>
+  </select>
+  <button onclick="generateStaffQR()">Generate</button>
+  <div id="staffQR"></div>
+ </div>
+
+ <br>
+ <button class="danger" onclick="clearData()">Clear Demo Data</button>
+ <button onclick="location.href=location.pathname">Back to Website</button>
+</section>
+</main>
+
+<footer>
+ <h2>TABLEX.</h2>
+ <p>Smart Dining. Better Experience.</p>
+ <p>© 2026 TABLEX Restaurant</p>
+</footer>
+
+<script>
+
+// CONFIGURATION
+// Replace this with your published website URL.
+// Example: https://tablex.netlify.app
+const SITE_URL = location.origin + location.pathname;
+
+const params = new URLSearchParams(location.search);
+const table = params.get("table") || "1";
+
+// MENU DATABASE
+const foods = [
+ {id:1,name:"Classic Burger",price:180,emoji:"🍔",desc:"Fresh beef burger with cheese"},
+ {id:2,name:"Italian Pizza",price:220,emoji:"🍕",desc:"Italian cheese pizza"},
+ {id:3,name:"Creamy Pasta",price:160,emoji:"🍝",desc:"Creamy Italian pasta"},
+ {id:4,name:"Fresh Juice",price:60,emoji:"🥤",desc:"Fresh fruit juice"},
+ {id:5,name:"Chicken Sandwich",price:130,emoji:"🥪",desc:"Delicious sandwich"},
+ {id:6,name:"Chocolate Cake",price:90,emoji:"🍰",desc:"Chocolate dessert"}
+];
+
+let cart = [];
+
+// STORAGE
+function read(key){
+ return JSON.parse(localStorage.getItem(key)||"[]");
+}
+
+function write(key,data){
+ localStorage.setItem(key,JSON.stringify(data));
+}
+
+// MENU
+function renderMenu(){
+ document.getElementById("foodMenu").innerHTML=foods.map(f=>`
+ <div class="food">
+  <div class="emoji">${f.emoji}</div>
+  <h3>${f.name}</h3>
+  <p>${f.desc}</p>
+  <div class="price">EGP ${f.price}</div>
+  <button onclick="add(${f.id})">Add to Cart</button>
+ </div>`).join("");
+}
+
+function add(id){
+ let item=cart.find(x=>x.id===id);
+ if(item)item.quantity++;
+ else cart.push({...foods.find(x=>x.id===id),quantity:1});
+ renderCart();
+}
+
+function change(id,n){
+ let item=cart.find(x=>x.id===id);
+ if(!item)return;
+ item.quantity+=n;
+ if(item.quantity<=0)cart=cart.filter(x=>x.id!==id);
+ renderCart();
+}
+
+function renderCart(){
+ document.getElementById("cartItems").innerHTML=cart.length?
+ cart.map(x=>`
+ <div class="cartitem">
+ <span>${x.name} x ${x.quantity}<br>EGP ${x.price*x.quantity}</span>
+ <span>
+ <button onclick="change(${x.id},1)">+</button>
+ <button onclick="change(${x.id},-1)">-</button>
+ </span></div>`).join(""):"Your cart is empty.";
+
+ document.getElementById("total").innerText=
+ "Total: EGP "+cart.reduce((s,x)=>s+x.price*x.quantity,0);
+}
+
+// ORDERS
+function placeOrder(){
+ if(!cart.length){
+  document.getElementById("orderMessage").innerText="Your cart is empty!";
+  return;
+ }
+
+ let orders=read("tablex_orders");
+ let total=cart.reduce((s,x)=>s+x.price*x.quantity,0);
+
+ orders.push({
+  id:Date.now(),
+  table:String(table),
+  items:cart.map(x=>({...x})),
+  total,
+  status:"Pending",
+  payment:"Unpaid",
+  date:new Date().toLocaleString()
+ });
+
+ write("tablex_orders",orders);
+ cart=[];
+ renderCart();
+
+ document.getElementById("orderMessage").innerText=
+ "Your order has been received!";
+}
+
+// CUSTOMER SERVICES
+function requestService(type){
+ let requests=read("tablex_requests");
+
+ requests.push({
+  id:Date.now(),
+  table:String(table),
+  type,
+  status:"Pending",
+  date:new Date().toLocaleString()
+ });
+
+ write("tablex_requests",requests);
+
+ document.getElementById("serviceMessage").innerText=
+ "Request sent successfully!";
+}
+
+// QR CODE
+function makeQR(number,target,extra={}){
+ let url=new URL(SITE_URL);
+
+ url.search="";
+ url.hash="";
+ url.searchParams.set("table",number);
+
+ Object.entries(extra).forEach(([k,v])=>url.searchParams.set(k,v));
+
+ target.innerHTML=`
+ <img alt="TABLEX Table ${number} QR Code"
+ src="https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(url.toString())}">
+ <p>Table ${number}</p>
+ <button onclick="window.print()">Print QR Code</button>`;
+}
+
+// DASHBOARD
+function dashboard(){
+ let orders=read("tablex_orders");
+ let requests=read("tablex_requests");
+
+ document.getElementById("orderCount").innerText=orders.length;
+
+ document.getElementById("revenue").innerText="EGP "+
+ orders.filter(x=>x.status!=="Cancelled")
+ .reduce((s,x)=>s+x.total,0);
+
+ document.getElementById("requestCount").innerText=
+ requests.filter(x=>x.status==="Pending").length;
+
+ document.getElementById("orders").innerHTML=orders.length?
+ [...orders].reverse().map(o=>`
+ <div class="order">
+ <h3>Order #${o.id}</h3>
+ <p>Table ${o.table}</p>
+ <p>${o.items.map(x=>x.name+" x "+x.quantity).join(", ")}</p>
+ <p>Total: EGP ${o.total}</p>
+ <p>Payment: ${o.payment}</p>
+ <p class="status">${o.status}</p>
+ <button onclick="changeStatus(${o.id},'Preparing')">Preparing</button>
+ <button onclick="changeStatus(${o.id},'Ready')">Ready</button>
+ <button class="danger" onclick="changeStatus(${o.id},'Cancelled')">Cancel</button>
+ </div>`).join(""):"No orders yet.";
+
+ document.getElementById("requests").innerHTML=requests.length?
+ [...requests].reverse().map(r=>`
+ <div class="order">
+ <h3>${r.type}</h3>
+ <p>Table ${r.table}</p>
+ <p>${r.date}</p>
+ <p class="status">${r.status}</p>
+ ${r.status==="Pending"?`<button onclick="completeRequest(${r.id})">Complete</button>`:""}
+ </div>`).join(""):"No requests yet.";
+}
+
+function changeStatus(id,status){
+ let orders=read("tablex_orders");
+ let o=orders.find(x=>x.id===id);
+ if(o){o.status=status;write("tablex_orders",orders);dashboard();}
+}
+
+function completeRequest(id){
+ let requests=read("tablex_requests");
+ let r=requests.find(x=>x.id===id);
+ if(r){r.status="Completed";write("tablex_requests",requests);dashboard();}
+}
+
+// STAFF PAYMENT DEMO QR
+function generateStaffQR(){
+ let number=document.getElementById("qrChoice").value;
+ let orders=read("tablex_orders");
+
+ let unpaid=orders.filter(o=>
+ o.table===number && o.payment!=="Paid" && o.status!=="Cancelled"
+ );
+
+ let amount=unpaid.reduce((s,o)=>s+o.total,0);
+
+ makeQR(number,document.getElementById("staffQR"),{
+  payment:"success",
+  amount:amount
+ });
+}
+
+// PAYMENT SCREEN
+function showPayment(){
+ document.getElementById("customer").classList.add("hidden");
+ document.getElementById("admin").classList.add("hidden");
+ document.getElementById("paymentPage").classList.remove("hidden");
+
+ document.getElementById("paidAmount").innerText=
+ "Paid: EGP "+(params.get("amount")||"0");
+
+ document.getElementById("paidTable").innerText=
+ "Table "+table;
+}
+
+// CLEAR DATA
+function clearData(){
+ if(confirm("Delete all demo data?")){
+  localStorage.removeItem("tablex_orders");
+  localStorage.removeItem("tablex_requests");
+  dashboard();
+ }
+}
+
+function go(id){
+ document.getElementById(id).scrollIntoView({behavior:"smooth"});
+}
+
+// INITIALIZE
+document.getElementById("tableLabel").innerText="Your Table: "+table;
+document.getElementById("qrTable").innerText="Table "+table;
+
+renderMenu();
+renderCart();
+
+if(params.get("payment")==="success"){
+ showPayment();
+ makeQR(table,document.getElementById("customerQR"));
+}else if(params.get("admin")==="1"){
+ document.getElementById("customer").classList.add("hidden");
+ document.getElementById("admin").classList.remove("hidden");
+ dashboard();
+}else{
+ makeQR(table,document.getElementById("customerQR"));
+}
+
+window.addEventListener("storage",dashboard);
+
+</script>
+</body>
+</html>
+
+
